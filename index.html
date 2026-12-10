@@ -12,30 +12,32 @@
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1b3a;--ring:#3a2f6b;--text:#f3eefc;--muted:#a99fd6;--lamp:#ffc857;--fly:#9ef0c9;--thorn:#ff6b8b;--shield:#7cc4ff;--panel:rgba(29,27,58,.9);color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#1d1b3a;--ring:#3a2f6b;--text:#f3eefc;--muted:#a99fd6;--lamp:#ffc857;--fly:#9ef0c9;--thorn:#ff6b8b;--shield:#7cc4ff;--panel:rgba(29,27,58,.9);color-scheme:dark}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;overscroll-behavior:none;touch-action:manipulation}
 body{background:var(--bg);color:var(--text);font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;overflow:hidden;user-select:none;-webkit-user-select:none}
-header{display:flex;justify-content:space-between;gap:8px;width:min(92vw,560px);padding:14px 4px 0;font-size:1.05rem}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;width:min(94vw,820px);padding:12px 4px 0;font-size:clamp(.85rem,2.2vmin,1.3rem)}
 #hearts{color:var(--thorn);letter-spacing:2px}
-#hint{min-height:2.6em;width:min(92vw,560px);text-align:center;color:var(--muted);padding-top:6px;line-height:1.3}
-#wrap{position:relative;flex:1;width:min(92vw,560px);display:flex;align-items:center;justify-content:center;min-height:0}
-canvas{width:100%;aspect-ratio:1;max-height:100%;touch-action:none;cursor:pointer}
-#panel{position:absolute;inset:0;margin:auto;width:min(86%,340px);height:fit-content;max-height:96%;overflow:auto;background:var(--panel);border-radius:22px;padding:22px;text-align:center}
+#hint{min-height:2.6em;width:min(94vw,820px);text-align:center;color:var(--muted);padding-top:4px;line-height:1.3;font-size:clamp(.8rem,2vmin,1.15rem)}
+#wrap{position:relative;flex:1;width:min(96vw,1100px);display:flex;align-items:center;justify-content:center;min-height:0;padding-bottom:8px}
+canvas{display:block;touch-action:none;cursor:pointer}
+.hb{padding:6px 12px;margin:0;font-size:.95em;min-width:40px}
+#panel{position:absolute;inset:0;margin:auto;width:min(90%,440px);height:fit-content;max-height:96%;overflow:auto;background:var(--panel);border-radius:22px;padding:22px;text-align:center}
 #panel h1{margin:0 0 6px;font-weight:600;font-size:1.8rem}
 #panel p{margin:0 0 14px;color:var(--muted);line-height:1.4}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;margin-bottom:12px}
 button{font:inherit;font-weight:600;font-size:1rem;background:var(--lamp);color:#2a2350;border:0;border-radius:999px;padding:10px 22px;cursor:pointer;margin:3px}
 .grid button{border-radius:14px;padding:12px 4px;margin:0}
-.grid .wide{grid-column:span 5}
+.grid .wide{grid-column:1/-1}
 .wh{font-weight:600;text-align:left;padding-top:8px}
 .grid small{display:block;font-size:.62rem;line-height:1}
 button:disabled{opacity:.35;cursor:not-allowed}
 button.ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 2px var(--ring)}
 button:focus-visible{outline:3px solid var(--fly);outline-offset:3px}
 .hide{display:none}
+textarea{width:100%;box-sizing:border-box;height:4.5em;font:inherit;font-size:.8rem;border-radius:12px;border:2px solid var(--ring);background:transparent;color:var(--text);padding:8px;resize:none;margin-bottom:6px}
 </style>
 </head>
 <body>
-<header><span id="lvl">Rocket Orbit</span><span id="hearts"></span><span id="prog"></span><button id="snd" class="ghost" aria-label="Toggle sound" style="padding:2px 10px;margin:0;font-size:.9rem">🔊</button></header>
+<header><span id="lvl">Rocket Orbit</span><span id="hearts"></span><span id="prog"></span><span><button id="pause" class="ghost hb" aria-label="Pause">⏸</button> <button id="snd" class="ghost hb" aria-label="Toggle sound">🔊</button></span></header>
 <div id="hint"></div>
 <div id="wrap"><canvas id="c"></canvas><div id="panel"></div></div>
 <script>
@@ -45,33 +47,39 @@ const LV=[{name:'Tutorial'}];
 Object.assign(TIPS,{25:'Halfway there, pilot!',35:'Deep space: spikes move faster.',45:'Only the best pilots get this far.'});
 const WORLDS=[['Violet Giant','#c9b8ff','#6c5ce7','#2d1f6e','#a29bfe'],['Frost World','#d7f6ff','#38bdf8','#0c3a5e','#7dd3fc'],['Lava Moon','#ffd2a6','#f97316','#5c1a08','#fb923c'],['Toxic Planet','#e4ffb0','#65c23a','#173d12','#a3e635']];
 const PW={shield:['#5aa9ff','Shield!','🛡'],magnet:['#ff6bd6','Magnet!','🧲'],slow:['#2dd4bf','Slow-mo!','🐢']};
-for(let i=1;i<=100;i++){const boss=i%10==0,w=Math.floor((i-1)/25);LV.push({name:'Level '+i+(boss?' ★':''),short:(boss?'★':'')+i,w,goal:Math.min(4+Math.ceil(i*.4),30),sp:Math.min(1.9+i*.022,4),th:Math.min(2+Math.floor(i/8),5)+(boss?1:0),mv:i<3?0:Math.min(.2+i*.01,1.1),sh:i<2||boss?0:.35,tip:boss?'Boss level: extra spikes and no shields!':i%25==1&&i>1?`Welcome to ${WORLDS[w][0]}!`:i==5?'New power-ups: magnets pull sparks in, slow-mo slows everything down.':TIPS[i]})}
-LV.push({name:'Endless',goal:Infinity,sp:2.2,th:2,mv:.5,sh:.2,endless:1});
+for(let i=1;i<=100;i++){const boss=i%10==0,w=Math.floor((i-1)/25),f=i/100;LV.push({name:'Level '+i+(boss?' ★':''),short:(boss?'★':'')+i,w,goal:Math.min(4+Math.ceil(i*.35),40),sp:Math.min(1.9+i*.018+f*f*1.2,4.6),th:Math.min(2+Math.floor(i/12)+(boss?1:0),6),mv:i<3?0:Math.min(.2+i*.008+f*f*.6,1.4),sh:i<2||boss?0:Math.max(.15,.4-i*.0025),warn:Math.max(.45,.9-i*.0045),tip:boss?'Boss level: extra spikes and no shields!':i%25==1&&i>1?`Welcome to ${WORLDS[w][0]}!`:i==5?'New power-ups: magnets pull sparks in, slow-mo slows everything down.':TIPS[i]})}
+LV.push({name:'Endless',goal:Infinity,sp:2.2,th:2,mv:.5,sh:.2,warn:.7,endless:1});
 const END=LV.length-1,LAST=END-1;
-let save={un:1,best:0,st:{}};try{Object.assign(save,JSON.parse(localStorage.getItem('fo-save'))||{})}catch(e){}
-const store=()=>{try{localStorage.setItem('fo-save',JSON.stringify(save))}catch(e){}};
-let S,R,cx,cy,running=false,last=0,pulse=0,L,cfg,a=-Math.PI/2,dir=1,got,lives,shield,inv=0,thorns=[],spark,power,step,mag=0,slow=0,gold=false;
+const KEY='rocket-orbit-save-v1';let save={un:1,best:0,st:{}};try{Object.assign(save,JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('fo-save'))||{})}catch(e){}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+addEventListener('pagehide',store);
+let S,R,cx,cy,running=false,last=0,pulse=0,L,cfg,a=-Math.PI/2,dir=1,got,lives,shield,inv=0,thorns=[],spark,power,step,mag=0,slow=0,gold=false,paused=false;
 const col=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 let stars=[],parts=[],shake=0,muted=false,AC;
 function sfx(f1,f2,d,type='sine',v=.15){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
 function burst(px,py,n,cc,sp=1){for(let i=0;i<n;i++){const g=Math.random()*7,v=(.3+Math.random())*S*.25*sp,l=.5+Math.random()*.5;parts.push({x:px,y:py,vx:Math.cos(g)*v,vy:Math.sin(g)*v,life:l,m:l,c:cc,s:S*(.004+Math.random()*.006)})}}
 function pop(px,py,t,cc){parts.push({x:px,y:py,vx:0,vy:-S*.08,life:1,m:1,c:cc,txt:t})}
-function size(){const d=devicePixelRatio||1,w=c.clientWidth;c.width=w*d;c.height=w*d;x.setTransform(d,0,0,d,0,0);S=w;cx=cy=w/2;R=w*.36;stars=Array.from({length:90},()=>({x:Math.random()*w,y:Math.random()*w,r:Math.random()*1.4+.3,p:Math.random()*7}))}
-addEventListener('resize',()=>{size();draw()});
+function size(){const d=devicePixelRatio||1,wr=$('wrap'),w=Math.max(200,Math.floor(Math.min(wr.clientWidth,wr.clientHeight-8)));c.style.width=c.style.height=w+'px';c.width=w*d;c.height=w*d;x.setTransform(d,0,0,d,0,0);S=w;cx=cy=w/2;R=w*.36;stars=Array.from({length:90},()=>({x:Math.random()*w,y:Math.random()*w,r:Math.random()*1.4+.3,p:Math.random()*7}))}
+addEventListener('resize',()=>{size();draw()});new ResizeObserver(()=>{size();draw()}).observe($('wrap'));
 const gap=(p,q)=>{let d=Math.abs(p-q)%(2*Math.PI);return d>Math.PI?2*Math.PI-d:d};
 function far(min,td=.3){let t,n=0;do{t=Math.random()*Math.PI*2}while((gap(t,a)<min||thorns.some(o=>gap(t,o.a)<td))&&++n<80);return t}
-const hint=t=>$('hint').textContent=t;
+const hint=t=>$('hint').textContent=t,TAP=matchMedia('(pointer: coarse)').matches?'Tap anywhere':'Click or press Space';
 function hud(){$('lvl').textContent=cfg?cfg.name:'Rocket Orbit';
  $('hearts').textContent=cfg&&L>0?'♥'.repeat(Math.max(lives,0))+(shield?' 🛡':'')+(mag>0?' 🧲':'')+(slow>0?' 🐢':''):'';
  $('prog').textContent=!cfg?'':L==0?'':cfg.endless?`Sparks: ${got} · Best: ${save.best}`:`Sparks: ${got}/${cfg.goal}`}
 function show(html){panel.innerHTML=html;panel.classList.remove('hide');const b=panel.querySelector('button:not(:disabled)');b&&b.focus()}
 function menu(){running=false;cfg=null;thorns=[];spark=undefined;power=null;shield=false;hud();hint('');
  let g='',tot=0;LV.forEach((l,i)=>{const s=save.st[i]||0;tot+=s;if(i>0&&i<END&&(i-1)%25==0)g+=`<div class="wide wh">${WORLDS[l.w][0]}</div>`;g+=`<button ${i>save.un?'disabled':''} ${i==0||i==END?'class="wide"':''} aria-label="${l.name}" onclick="start(${i})">${i>save.un?'🔒':(l.short||l.name)}${s?`<small>${'★'.repeat(s)}</small>`:''}</button>`});
- show(`<h1>Rocket Orbit</h1><p>Tap or press space to flip direction.<br>Stars earned: ★ ${tot}/300</p><div class="grid">${g}</div>`)}
-function start(i){L=i;cfg=LV[i];dir=1;got=0;lives=3;shield=false;inv=0;thorns=[];power=null;a=-Math.PI/2;spark=far(1.5);step=0;mag=slow=0;gold=false;
- panel.classList.add('hide');hint(L==0?'Tap the screen or press space to flip direction.':cfg.tip||'Collect sparks, dodge thorns.');
+ show(`<h1>Rocket Orbit</h1><p>${TAP} to flip direction.<br>Stars earned: ★ ${tot}/300</p><div class="grid">${g}</div><button class="ghost" onclick="backup()">Back up or restore progress</button>`)}
+function backup(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(save))));show(`<h1>Your progress</h1><p>Copy this code and keep it somewhere safe. Paste it on any device to restore your progress.</p><textarea id="bc" readonly>${code}</textarea><button onclick="navigator.clipboard?navigator.clipboard.writeText($('bc').value).then(()=>$('bm').textContent='Copied.',()=>$('bc').select()):$('bc').select()">Copy code</button><p style="margin-top:14px">Restore from a code:</p><textarea id="ri" placeholder="Paste your code here"></textarea><button onclick="restore()">Restore progress</button><p id="bm" role="status"></p><button class="ghost" onclick="menu()">Back</button>`)}
+function restore(){try{const s=JSON.parse(decodeURIComponent(escape(atob($('ri').value.trim()))));if(typeof s.un!='number')throw 0;save={un:1,best:0,st:{},...s};store();$('bm').textContent='Progress restored.';setTimeout(menu,800)}catch(e){$('bm').textContent='That code didn’t work. Check that you copied all of it.'}}
+function start(i){L=i;cfg=LV[i];dir=1;got=0;lives=3;shield=false;inv=0;thorns=[];power=null;a=-Math.PI/2;spark=far(1.5);step=0;mag=slow=0;gold=false;paused=false;
+ panel.classList.add('hide');hint(L==0?TAP+' to flip direction.':cfg.tip||'Collect sparks, dodge thorns.');
  if(L==0)spark=undefined;hud();running=true}
-function flip(){if(!running)return;dir*=-1;sfx(320,240,.06,'square',.05);if(L==0&&step==0){step=1;spark=far(1.5);hint('Nice! Fly into the glowing sparks. Collect 3.')}}
+function pause(){if(!running||paused)return;paused=true;show(`<h1>Paused</h1><p>${cfg.name}</p><button onclick="resume()">Resume</button><br><button class="ghost" onclick="start(L)">Retry</button><button class="ghost" onclick="paused=false;menu()">Levels</button>`)}
+function resume(){paused=false;panel.classList.add('hide')}
+function flip(){if(!running||paused)return;dir*=-1;sfx(320,240,.06,'square',.05);if(L==0&&step==0){step=1;spark=far(1.5);hint('Nice! Fly into the glowing sparks. Collect 3.')}}
 function win(){running=false;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>sfx(f,f*1.01,.22,'triangle'),i*110));if(L+1>save.un&&L<END)save.un=L+1;const st=L>0?Math.max(1,lives):0;if(st>(save.st[L]||0))save.st[L]=st;store();
  const next=L<LAST?`<button onclick="start(${L+1})">Play ${LV[L+1].name}</button>`:`<button onclick="start(${END})">Try Endless</button>`;
  show(`<h1>${L==0?'Tutorial complete':cfg.name+' cleared'}</h1><p>${L==LAST?'You beat every level!':(L?'<span style="font-size:2rem;color:var(--lamp)">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</span><br>Finish with more lives for more stars.':'Ready for launch!')}</p>${next}<br><button class="ghost" onclick="menu()">Levels</button>`)}
@@ -82,24 +90,24 @@ function collect(){const[sx,sy]=pt(spark),v=gold?3:1,cc=gold?'#fff3a0':col('--la
  if(L==0){if(step==1&&got>=3){step=2;got=0;thorns=[{a:far(1.4),t:0,v:0,perm:1}];hint('Thorns blink, then turn solid. Collect 2 more sparks without touching it.')}
   else if(step==2&&got>=2){step=3;power={a:far(1)};hint('Blue rings are shields. A shield blocks one hit. Grab it!')}return hud()}
  const max=cfg.endless?Math.min(5,2+Math.floor(got/4)):cfg.th;
- if(thorns.length<max)thorns.push({a:far(1.6,1),t:0,v:(Math.random()<.5?-1:1)*cfg.mv*(.5+Math.random())});
- if(!power&&Math.random()<cfg.sh){const ty=['shield','magnet','slow'][L<5?0:Math.floor(Math.random()*3)];if(!(ty=='shield'&&shield))power={a:far(1),ty}}
+ if(thorns.length<max)thorns.push({a:far(1.6,1),t:0,w:cfg.warn,v:(Math.random()<.5?-1:1)*cfg.mv*(.5+Math.random())});
+ if(!power&&Math.random()<cfg.sh){const ty=['shield','shield','shield','shield','slow','slow','slow','slow','slow','magnet'][L<5?0:Math.floor(Math.random()*10)];if(!(ty=='shield'&&shield))power={a:far(1),ty}}
  hud();if(got>=cfg.goal)win()}
 function hit(o){if(inv>0)return;thorns=thorns.filter(t=>t!==o);inv=1.2;const[hx,hy]=pt(a);burst(hx,hy,26,col('--thorn'),1.4);burst(hx,hy,12,'#ffb347');shake=1;sfx(220,40,.4,'sawtooth',.2);
  if(L==0){got=0;thorns=[{a:far(1.4),t:0,v:0,perm:1}];hint('Ouch! Try again: collect 2 sparks without touching the thorn.');return}
  if(shield)shield=false;else lives--;hud();if(lives<=0)lose()}
 function loop(t){const dt=Math.min((t-last)/1000,.05);last=t;pulse+=dt;shake=Math.max(0,shake-dt*2);
  for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95}parts=parts.filter(p=>p.life>0);
- if(running)tick(dt);else if(!cfg)a+=dt*.5;draw();requestAnimationFrame(loop)}
+ if(running&&!paused)tick(dt);else if(!cfg)a+=dt*.5;draw();requestAnimationFrame(loop)}
 function tick(dt){inv=Math.max(0,inv-dt);if(mag>0&&(mag-=dt)<=0)hud();if(slow>0&&(slow-=dt)<=0)hud();const k=slow>0?.55:1;
- const sp=cfg.endless?cfg.sp+got*.08:L==0?1.8:cfg.sp;a+=dir*sp*k*dt;if(mag>0&&spark!==undefined)spark+=Math.sin(a-spark)*dt*2.5;
+ const sp=cfg.endless?cfg.sp+got*.08:L==0?1.8:cfg.sp;a+=dir*sp*k*dt;if(mag>0&&spark!==undefined)spark+=Math.sin(a-spark)*dt*.2;
  const[fx,fy]=pt(a),h=a+dir*Math.PI/2,ch=Math.cos(h),sh=Math.sin(h);parts.push({x:fx-ch*S*.025,y:fy-sh*S*.025,vx:-ch*S*.06+(Math.random()-.5)*S*.04,vy:-sh*S*.06+(Math.random()-.5)*S*.04,life:.35,m:.35,c:Math.random()<.5?'#ffb347':'#ff7b39',s:S*.005});
- if(spark!==undefined&&gap(a,spark)<(mag>0?.4:.17))collect();
+ if(spark!==undefined&&gap(a,spark)<(mag>0?.26:.17))collect();
  if(!running)return;
- if(power&&gap(a,power.a)<.17){const[px,py]=pt(power.a),ty=power.ty||'shield',P=PW[ty];burst(px,py,16,P[0]);pop(px,py,P[1],P[0]);sfx(400,900,.25,'triangle');power=null;if(ty=='shield')shield=true;else if(ty=='magnet')mag=6;else slow=5;hud();if(L==0){step=4;spark=undefined;thorns=[];return win()}}
+ if(power&&gap(a,power.a)<.17){const[px,py]=pt(power.a),ty=power.ty||'shield',P=PW[ty];burst(px,py,16,P[0]);pop(px,py,P[1],P[0]);sfx(400,900,.25,'triangle');power=null;if(ty=='shield')shield=true;else if(ty=='magnet')mag=3.5;else slow=5;hud();if(L==0){step=4;spark=undefined;thorns=[];return win()}}
  for(const o of thorns){o.t+=dt;o.a+=o.v*k*dt}
  for(let i=0;i<thorns.length;i++)for(let j=i+1;j<thorns.length;j++){const p=thorns[i],q=thorns[j];if(gap(p.a,q.a)<1){const d=Math.sin(q.a-p.a)>0?1:-1;p.v=-d*Math.abs(p.v);q.v=d*Math.abs(q.v)}}
- for(const o of thorns)if(o.t>.9&&(o.perm||o.t<7)&&gap(a,o.a)<.12){hit(o);break}
+ for(const o of thorns)if(o.t>(o.w||.9)&&(o.perm||o.t<7)&&gap(a,o.a)<.12){hit(o);break}
  thorns=thorns.filter(o=>o.perm||o.t<7.4)}
 function drawPlanet(){const P=S*.12;x.save();x.translate(cx,cy);x.rotate(-.35);
  const rings=[[1.4,'rgba(255,214,150,.35)',.1],[1.65,'rgba(255,196,120,.75)',.17],[1.9,'rgba(200,180,255,.5)',.08],[2.1,'rgba(255,230,190,.35)',.05]];
@@ -122,7 +130,7 @@ function draw(){x.clearRect(0,0,S,S);x.save();if(shake>0)x.translate((Math.rando
  x.shadowBlur=0;
  if(power){const[px,py]=pt(power.a),P=PW[power.ty||'shield'];x.strokeStyle=P[0];x.lineWidth=3;x.beginPath();x.arc(px,py,S*.03+Math.sin(pulse*5)*2,0,7);x.stroke();x.font=`${S*.032}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(P[2],px,py+1)}
  const th=col('--thorn');
- for(const o of thorns){const[tx,ty]=pt(o.a),r=S*.03,live=o.t>.9,fade=!o.perm&&o.t>7?1-(o.t-7)/.4:1;
+ for(const o of thorns){const[tx,ty]=pt(o.a),r=S*.03,live=o.t>(o.w||.9),fade=!o.perm&&o.t>7?1-(o.t-7)/.4:1;
   x.globalAlpha=live?Math.max(fade,0):.35+.3*Math.sin(o.t*20);x.save();x.translate(tx,ty);x.rotate(o.a+o.t*o.v*3);
   x.fillStyle=th;x.strokeStyle=th;x.lineWidth=2;x.beginPath();
   for(let i=0;i<8;i++){const g=i*Math.PI/4,rr=i%2?r*.5:r;x.lineTo(Math.cos(g)*rr,Math.sin(g)*rr)}
@@ -138,8 +146,10 @@ function draw(){x.clearRect(0,0,S,S);x.save();if(shake>0)x.translate((Math.rando
   x.fillStyle='#7cc4ff';x.strokeStyle='#4a5275';x.lineWidth=1.5;x.beginPath();x.arc(u*.4,0,u*.38,0,7);x.fill();x.stroke();x.restore()}
  if(shield){x.strokeStyle=col('--shield');x.lineWidth=2.5;x.beginPath();x.arc(fx,fy,S*.048,0,7);x.stroke()}
  for(const p of parts){x.globalAlpha=Math.max(p.life/p.m,0);x.fillStyle=p.c;if(p.txt){x.font=`600 ${S*.045}px Fredoka,sans-serif`;x.textAlign='center';x.fillText(p.txt,p.x,p.y)}else{x.beginPath();x.arc(p.x,p.y,p.s,0,7);x.fill()}}x.globalAlpha=1;x.restore()}
-c.addEventListener('pointerdown',e=>{e.preventDefault();flip()});
-addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&running){e.preventDefault();flip()}});
+addEventListener('pointerdown',e=>{if(e.target.closest('button,#panel'))return;if(running&&!paused){e.preventDefault();flip()}});
+addEventListener('keydown',e=>{if(!running)return;if(e.code=='Escape'||e.code=='KeyP'){paused?resume():pause();return}if(!paused&&['Space','Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){e.preventDefault();if(!e.repeat)flip()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+$('pause').onclick=()=>paused?resume():pause();
 $('snd').onclick=()=>{muted=!muted;$('snd').textContent=muted?'🔇':'🔊'};
 size();menu();requestAnimationFrame(t=>{last=t;loop(t)});
 </script>
