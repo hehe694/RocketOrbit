@@ -45,8 +45,8 @@ const LV=[{name:'Tutorial'}];
 Object.assign(TIPS,{25:'Halfway there, pilot!',35:'Deep space: spikes move faster.',45:'Only the best pilots get this far.'});
 const WORLDS=[['Violet Giant','#c9b8ff','#6c5ce7','#2d1f6e','#a29bfe'],['Frost World','#d7f6ff','#38bdf8','#0c3a5e','#7dd3fc'],['Lava Moon','#ffd2a6','#f97316','#5c1a08','#fb923c'],['Toxic Planet','#e4ffb0','#65c23a','#173d12','#a3e635']];
 const PW={shield:['#5aa9ff','Shield!','🛡'],magnet:['#ff6bd6','Magnet!','🧲'],slow:['#2dd4bf','Slow-mo!','🐢']};
-for(let i=1;i<=100;i++){const boss=i%10==0,w=Math.floor((i-1)/25),f=i/100;LV.push({name:'Level '+i+(boss?' ★':''),short:(boss?'★':'')+i,w,goal:Math.min(4+Math.ceil(i*.35),40),sp:Math.min(1.9+i*.018+f*f*1.2,4.6),th:Math.min(2+Math.floor(i/12)+(boss?1:0),6),mv:i<3?0:Math.min(.2+i*.008+f*f*.6,1.4),sh:i<2||boss?0:Math.max(.15,.4-i*.0025),warn:Math.max(.45,.9-i*.0045),tip:boss?'Boss level: extra spikes and no shields!':i%25==1&&i>1?`Welcome to ${WORLDS[w][0]}!`:i==5?'New power-ups: magnets pull sparks in, slow-mo slows everything down.':TIPS[i]})}
-LV.push({name:'Endless',goal:Infinity,sp:2.2,th:2,mv:.5,sh:.2,warn:.7,endless:1});
+for(let i=1;i<=100;i++){const boss=i%10==0,w=Math.floor((i-1)/25);LV.push({name:'Level '+i+(boss?' ★':''),short:(boss?'★':'')+i,w,goal:Math.min(4+Math.ceil(i*.4),30),sp:Math.min(1.9+i*.022,4),th:Math.min(2+Math.floor(i/8),5)+(boss?1:0),mv:i<3?0:Math.min(.2+i*.01,1.1),sh:i<2||boss?0:.35,tip:boss?'Boss level: extra spikes and no shields!':i%25==1&&i>1?`Welcome to ${WORLDS[w][0]}!`:i==5?'New power-ups: magnets pull sparks in, slow-mo slows everything down.':TIPS[i]})}
+LV.push({name:'Endless',goal:Infinity,sp:2.2,th:2,mv:.5,sh:.2,endless:1});
 const END=LV.length-1,LAST=END-1;
 let save={un:1,best:0,st:{}};try{Object.assign(save,JSON.parse(localStorage.getItem('fo-save'))||{})}catch(e){}
 const store=()=>{try{localStorage.setItem('fo-save',JSON.stringify(save))}catch(e){}};
@@ -82,8 +82,8 @@ function collect(){const[sx,sy]=pt(spark),v=gold?3:1,cc=gold?'#fff3a0':col('--la
  if(L==0){if(step==1&&got>=3){step=2;got=0;thorns=[{a:far(1.4),t:0,v:0,perm:1}];hint('Thorns blink, then turn solid. Collect 2 more sparks without touching it.')}
   else if(step==2&&got>=2){step=3;power={a:far(1)};hint('Blue rings are shields. A shield blocks one hit. Grab it!')}return hud()}
  const max=cfg.endless?Math.min(5,2+Math.floor(got/4)):cfg.th;
- if(thorns.length<max)thorns.push({a:far(1.6,1),t:0,w:cfg.warn,v:(Math.random()<.5?-1:1)*cfg.mv*(.5+Math.random())});
- if(!power&&Math.random()<cfg.sh){const ty=['shield','shield','shield','shield','slow','slow','slow','slow','slow','magnet'][L<5?0:Math.floor(Math.random()*10)];if(!(ty=='shield'&&shield))power={a:far(1),ty}}
+ if(thorns.length<max)thorns.push({a:far(1.6,1),t:0,v:(Math.random()<.5?-1:1)*cfg.mv*(.5+Math.random())});
+ if(!power&&Math.random()<cfg.sh){const ty=['shield','magnet','slow'][L<5?0:Math.floor(Math.random()*3)];if(!(ty=='shield'&&shield))power={a:far(1),ty}}
  hud();if(got>=cfg.goal)win()}
 function hit(o){if(inv>0)return;thorns=thorns.filter(t=>t!==o);inv=1.2;const[hx,hy]=pt(a);burst(hx,hy,26,col('--thorn'),1.4);burst(hx,hy,12,'#ffb347');shake=1;sfx(220,40,.4,'sawtooth',.2);
  if(L==0){got=0;thorns=[{a:far(1.4),t:0,v:0,perm:1}];hint('Ouch! Try again: collect 2 sparks without touching the thorn.');return}
@@ -92,14 +92,14 @@ function loop(t){const dt=Math.min((t-last)/1000,.05);last=t;pulse+=dt;shake=Mat
  for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95}parts=parts.filter(p=>p.life>0);
  if(running)tick(dt);else if(!cfg)a+=dt*.5;draw();requestAnimationFrame(loop)}
 function tick(dt){inv=Math.max(0,inv-dt);if(mag>0&&(mag-=dt)<=0)hud();if(slow>0&&(slow-=dt)<=0)hud();const k=slow>0?.55:1;
- const sp=cfg.endless?cfg.sp+got*.08:L==0?1.8:cfg.sp;a+=dir*sp*k*dt;if(mag>0&&spark!==undefined)spark+=Math.sin(a-spark)*dt*.2;
+ const sp=cfg.endless?cfg.sp+got*.08:L==0?1.8:cfg.sp;a+=dir*sp*k*dt;if(mag>0&&spark!==undefined)spark+=Math.sin(a-spark)*dt*2.5;
  const[fx,fy]=pt(a),h=a+dir*Math.PI/2,ch=Math.cos(h),sh=Math.sin(h);parts.push({x:fx-ch*S*.025,y:fy-sh*S*.025,vx:-ch*S*.06+(Math.random()-.5)*S*.04,vy:-sh*S*.06+(Math.random()-.5)*S*.04,life:.35,m:.35,c:Math.random()<.5?'#ffb347':'#ff7b39',s:S*.005});
- if(spark!==undefined&&gap(a,spark)<(mag>0?.26:.17))collect();
+ if(spark!==undefined&&gap(a,spark)<(mag>0?.4:.17))collect();
  if(!running)return;
- if(power&&gap(a,power.a)<.17){const[px,py]=pt(power.a),ty=power.ty||'shield',P=PW[ty];burst(px,py,16,P[0]);pop(px,py,P[1],P[0]);sfx(400,900,.25,'triangle');power=null;if(ty=='shield')shield=true;else if(ty=='magnet')mag=3.5;else slow=5;hud();if(L==0){step=4;spark=undefined;thorns=[];return win()}}
+ if(power&&gap(a,power.a)<.17){const[px,py]=pt(power.a),ty=power.ty||'shield',P=PW[ty];burst(px,py,16,P[0]);pop(px,py,P[1],P[0]);sfx(400,900,.25,'triangle');power=null;if(ty=='shield')shield=true;else if(ty=='magnet')mag=6;else slow=5;hud();if(L==0){step=4;spark=undefined;thorns=[];return win()}}
  for(const o of thorns){o.t+=dt;o.a+=o.v*k*dt}
  for(let i=0;i<thorns.length;i++)for(let j=i+1;j<thorns.length;j++){const p=thorns[i],q=thorns[j];if(gap(p.a,q.a)<1){const d=Math.sin(q.a-p.a)>0?1:-1;p.v=-d*Math.abs(p.v);q.v=d*Math.abs(q.v)}}
- for(const o of thorns)if(o.t>(o.w||.9)&&(o.perm||o.t<7)&&gap(a,o.a)<.12){hit(o);break}
+ for(const o of thorns)if(o.t>.9&&(o.perm||o.t<7)&&gap(a,o.a)<.12){hit(o);break}
  thorns=thorns.filter(o=>o.perm||o.t<7.4)}
 function drawPlanet(){const P=S*.12;x.save();x.translate(cx,cy);x.rotate(-.35);
  const rings=[[1.4,'rgba(255,214,150,.35)',.1],[1.65,'rgba(255,196,120,.75)',.17],[1.9,'rgba(200,180,255,.5)',.08],[2.1,'rgba(255,230,190,.35)',.05]];
@@ -122,7 +122,7 @@ function draw(){x.clearRect(0,0,S,S);x.save();if(shake>0)x.translate((Math.rando
  x.shadowBlur=0;
  if(power){const[px,py]=pt(power.a),P=PW[power.ty||'shield'];x.strokeStyle=P[0];x.lineWidth=3;x.beginPath();x.arc(px,py,S*.03+Math.sin(pulse*5)*2,0,7);x.stroke();x.font=`${S*.032}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(P[2],px,py+1)}
  const th=col('--thorn');
- for(const o of thorns){const[tx,ty]=pt(o.a),r=S*.03,live=o.t>(o.w||.9),fade=!o.perm&&o.t>7?1-(o.t-7)/.4:1;
+ for(const o of thorns){const[tx,ty]=pt(o.a),r=S*.03,live=o.t>.9,fade=!o.perm&&o.t>7?1-(o.t-7)/.4:1;
   x.globalAlpha=live?Math.max(fade,0):.35+.3*Math.sin(o.t*20);x.save();x.translate(tx,ty);x.rotate(o.a+o.t*o.v*3);
   x.fillStyle=th;x.strokeStyle=th;x.lineWidth=2;x.beginPath();
   for(let i=0;i<8;i++){const g=i*Math.PI/4,rr=i%2?r*.5:r;x.lineTo(Math.cos(g)*rr,Math.sin(g)*rr)}
