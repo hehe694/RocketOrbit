@@ -47,7 +47,7 @@ const LV=[{name:'Tutorial'}];
 Object.assign(TIPS,{25:'Halfway there, pilot!',35:'Deep space: spikes move faster.',45:'Only the best pilots get this far.'});
 const WORLDS=[['Violet Giant','#c9b8ff','#6c5ce7','#2d1f6e','#a29bfe'],['Frost World','#d7f6ff','#38bdf8','#0c3a5e','#7dd3fc'],['Lava Moon','#ffd2a6','#f97316','#5c1a08','#fb923c'],['Toxic Planet','#e4ffb0','#65c23a','#173d12','#a3e635']];
 const PW={shield:['#5aa9ff','Shield!','🛡'],magnet:['#ff6bd6','Magnet!','🧲'],slow:['#2dd4bf','Slow-mo!','🐢']};
-for(let i=1;i<=100;i++){const boss=i%10==0,w=Math.floor((i-1)/25),f=i/100;LV.push({name:'Level '+i+(boss?' ★':''),short:(boss?'★':'')+i,w,goal:Math.min(4+Math.ceil(i*.35),40),sp:Math.min(1.9+i*.018+f*f*1.2,4.6),th:Math.min(2+Math.floor(i/12)+(boss?1:0),6),mv:i<3?0:Math.min(.2+i*.008+f*f*.6,1.4),sh:i<2||boss?0:Math.max(.15,.4-i*.0025),warn:Math.max(.45,.9-i*.0045),tip:boss?'Boss level: extra spikes and no shields!':i%25==1&&i>1?`Welcome to ${WORLDS[w][0]}!`:i==5?'New power-ups: magnets pull sparks in, slow-mo slows everything down.':TIPS[i]})}
+for(let i=1;i<=100;i++){const boss=i%10==0,w=Math.floor((i-1)/25),f=i/100;LV.push({name:'Level '+i+(boss?' ★':''),short:(boss?'★':'')+i,w,goal:Math.min(4+Math.ceil(i*.35),40),sp:Math.min(1.9+i*.018+f*f*1.2,4.6),th:Math.min(2+Math.floor(i/12)+(boss?1:0),6),mv:i<3?0:Math.min(.2+i*.008+f*f*.6,1.4),sh:i<2||boss?0:Math.max(.15,.4-i*.0025),warn:Math.max(.45,.9-i*.0045),tip:boss?'Boss level: extra spikes and no shields!':i%25==1&&i>1?`Welcome to ${WORLDS[w][0]}!`:i==5?'New power-ups: magnets pull sparks in and push spikes away, slow-mo slows everything down.':TIPS[i]})}
 LV.push({name:'Endless',goal:Infinity,sp:2.2,th:2,mv:.5,sh:.2,warn:.7,endless:1});
 const END=LV.length-1,LAST=END-1;
 const SKINS=[['Classic',0,'#ffffff','#c3cae0','#7a83a6','#e0456a','#ff7b39'],['Gold Rush',20,'#fff6c8','#f5c542','#a8740f','#7a3e00','#ffd23f'],['Mint Jet',50,'#eafff6','#7be0b7','#2b8a66','#1f5f8b','#5eead4'],['Crimson',100,'#ffe1e1','#f06470','#8f1f2c','#2a2350','#ff4d6d'],['Galaxy',175,'#f1e6ff','#9b6cff','#3b1f7a','#ff6bd6','#a78bfa'],['Stealth',250,'#9aa0b5','#4a5068','#1c2030','#7cfc00','#7cfc00']];
@@ -109,6 +109,7 @@ function tick(dt){inv=Math.max(0,inv-dt);if(mag>0&&(mag-=dt)<=0)hud();if(slow>0&
  if(!running)return;
  if(power&&gap(a,power.a)<.17){const[px,py]=pt(power.a),ty=power.ty||'shield',P=PW[ty];burst(px,py,16,P[0]);pop(px,py,P[1],P[0]);sfx(400,900,.25,'triangle');power=null;if(ty=='shield')shield=true;else if(ty=='magnet')mag=3.5;else slow=5;hud();if(L==0){step=4;spark=undefined;thorns=[];return win()}}
  for(const o of thorns){o.t+=dt;o.a+=o.v*k*dt}
+ if(mag>0)for(const o of thorns){const d=gap(a,o.a);if(d<.9)o.a+=(Math.sin(o.a-a)>0?1:-1)*(1-d/.9)*2.2*dt}
  for(let i=0;i<thorns.length;i++)for(let j=i+1;j<thorns.length;j++){const p=thorns[i],q=thorns[j];if(gap(p.a,q.a)<1){const d=Math.sin(q.a-p.a)>0?1:-1;p.v=-d*Math.abs(p.v);q.v=d*Math.abs(q.v)}}
  for(const o of thorns){const live=o.t>(o.w||.9)&&(o.perm||o.t<7),d=gap(a,o.a);if(live&&d<.12){hit(o);break}if(live&&d<.21)o.cl=1;else if(o.cl&&d>.26&&!o.nm){o.nm=1;const[nx,ny]=pt(a,R*1.32);pop(nx,ny,'Close call!',col('--fly'));sfx(900,1400,.08,'sine',.06)}}
  thorns=thorns.filter(o=>o.perm||o.t<7.4)}
@@ -148,6 +149,8 @@ function draw(){x.clearRect(0,0,S,S);x.save();if(shake>0)x.translate((Math.rando
   x.fillStyle=K[5];x.beginPath();x.moveTo(u*2.2,0);x.quadraticCurveTo(u*1.8,-u*.5,u*1.4,-u*.66);x.lineTo(u*1.4,u*.66);x.quadraticCurveTo(u*1.8,u*.5,u*2.2,0);x.fill();
   x.fillStyle='#7cc4ff';x.strokeStyle='#4a5275';x.lineWidth=1.5;x.beginPath();x.arc(u*.4,0,u*.38,0,7);x.fill();x.stroke();x.restore()}
  if(shield){x.strokeStyle=col('--shield');x.lineWidth=2.5;x.beginPath();x.arc(fx,fy,S*.048,0,7);x.stroke()}
+ if(mag>0){x.strokeStyle=PW.magnet[0];x.globalAlpha=.35+.25*Math.sin(pulse*8);x.lineWidth=2;x.beginPath();x.arc(fx,fy,S*.075,0,7);x.stroke();x.globalAlpha=1}
+ let ti=0;for(const[k,v,m]of[['magnet',mag,3.5],['slow',slow,5]])if(v>0){const P=PW[k],tx=S*.07,ty=S*.07+ti++*S*.1,rr=S*.035;x.lineWidth=S*.008;x.strokeStyle=col('--ring');x.beginPath();x.arc(tx,ty,rr,0,7);x.stroke();x.strokeStyle=P[0];x.beginPath();x.arc(tx,ty,rr,-Math.PI/2,-Math.PI/2+2*Math.PI*v/m);x.stroke();x.fillStyle=col('--text');x.textAlign='center';x.textBaseline='middle';x.font=`${S*.03}px sans-serif`;x.fillText(P[2],tx,ty);x.font=`600 ${S*.028}px Fredoka,sans-serif`;x.fillText(v.toFixed(1)+'s',tx+rr*2.2,ty)}
  for(const p of parts){x.globalAlpha=Math.max(p.life/p.m,0);x.fillStyle=p.c;if(p.txt){x.font=`600 ${S*.045}px Fredoka,sans-serif`;x.textAlign='center';x.fillText(p.txt,p.x,p.y)}else{x.beginPath();x.arc(p.x,p.y,p.s,0,7);x.fill()}}x.globalAlpha=1;x.restore()}
 addEventListener('pointerdown',e=>{if(e.target.closest('button,#panel'))return;if(running&&!paused){e.preventDefault();flip()}});
 addEventListener('keydown',e=>{if(!running)return;if(e.code=='Escape'||e.code=='KeyP'){paused?resume():pause();return}if(!paused&&['Space','Enter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){e.preventDefault();if(!e.repeat)flip()}});
